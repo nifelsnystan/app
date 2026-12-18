@@ -3540,7 +3540,7 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
     });
 
     $('rvList').innerHTML = filtered.map(v => {
-      const thumb = v.square_image_url || v.small_image_url || LOGO;
+      const thumb = (v.square_image_url || v.small_image_url || LOGO).replace('http://', 'https://');
       const hasPdf = !!(v.has_downloads || v.pdf_url);
       return '<div class="card" style="display:flex;align-items:center;gap:10px;margin:0;padding:10px">'
         + '<img src="' + esc(thumb) + '" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none">'
