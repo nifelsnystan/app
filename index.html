@@ -3610,12 +3610,23 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
         } catch (e) {}
       }
 
-      const dlObj = (vol.attachments || []).find(a => a.pdf_url || a.download_url);
-      const pdfLink = (dlObj && (dlObj.download_url || dlObj.pdf_url)) || vol.pdf_url;
-      if (pdfLink) {
+      let pdfLink = vol.pdf_url || '';
+      if (!pdfLink && vol.has_downloads) {
         try {
           const token = await rvGetToken();
-          const pdfRes = await fetch(pdfLink, { headers: { Authorization: 'Bearer ' + token } });
+          const dlRes = await fetch(RV_API + '/volumes/' + volId + '/generate_download_link.json', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token }
+          });
+          if (dlRes.ok) {
+            const dlData = await dlRes.json();
+            pdfLink = (dlData.download_link && dlData.download_link.url) || dlData.url || '';
+          }
+        } catch (e) {}
+      }
+      if (pdfLink) {
+        try {
+          const pdfRes = await fetch(pdfLink);
           if (pdfRes.ok) {
             await fput('pdf:' + targetProj.id, await pdfRes.arrayBuffer());
             targetProj.pdf = patTitle + '.pdf';
