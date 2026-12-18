@@ -3627,7 +3627,7 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
       if (pdfLink) {
         let savedPdf = false;
         try {
-          const CapHttp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp;
+         
           if (CapHttp) {
             const r = await CapHttp.get({ url: pdfLink, responseType: 'arraybuffer' });
             if (r.status >= 200 && r.status < 300 && r.data) {
