@@ -3625,18 +3625,38 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
         } catch (e) {}
       }
       if (pdfLink) {
+        let savedPdf = false;
         try {
-          const pdfRes = await fetch(pdfLink);
-          if (pdfRes.ok) {
-            await fput('pdf:' + targetProj.id, await pdfRes.arrayBuffer());
-            targetProj.pdf = patTitle + '.pdf';
-            targetProj.pgl = 1;
-            targetProj.pgz = 1;
-            targetProj.pgx = targetProj.pgy = 0;
-            targetProj.bm = [];
+          const CapHttp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp;
+          if (CapHttp) {
+            const r = await CapHttp.get({ url: pdfLink, responseType: 'arraybuffer' });
+            if (r.status >= 200 && r.status < 300 && r.data) {
+              const bin = atob(r.data);
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              await fput('pdf:' + targetProj.id, bytes.buffer);
+              savedPdf = true;
+            }
+          } else {
+            const pdfRes = await fetch(pdfLink);
+            if (pdfRes.ok) {
+              await fput('pdf:' + targetProj.id, await pdfRes.arrayBuffer());
+              savedPdf = true;
+            }
           }
         } catch (e) {}
+
+        if (savedPdf) {
+          targetProj.pdf = patTitle + '.pdf';
+          targetProj.pgl = 1;
+          targetProj.pgz = 1;
+          targetProj.pgx = targetProj.pgy = 0;
+          targetProj.bm = [];
+        } else {
+          window.open(pdfLink, '_blank');
+        }
       }
+
 
       clearTimeout(tm);
       persist();
