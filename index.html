@@ -260,6 +260,11 @@ body.ovl #ai-help-btn,body.ovl #ai-help-box{display:none!important}
 
 
 <section id="p" class="paint">
+ <div id="chartBar" class="row" style="align-items:center;gap:6px;margin:8px 0 4px">
+  <span id="chartActiveName" class="mu" style="flex:1;font-size:13px">Diagram 1</span>
+  <button type="button" id="chartMenuBtn" class="mo" aria-label="Diagrammeny" aria-expanded="false">⋮</button>
+ </div>
+ <div id="chartMenu" hidden class="card" style="margin:0 0 8px;padding:8px"></div>
  <div class="row"><input id="cols" type="number" class="num" min="1" max="80"> × <input id="rows" type="number" class="num" min="1" max="120"> <button id="rs">Ändra storlek</button></div>
  <div class="row"><button id="ixb" class="sm">Läs in diagram från PDF eller bild</button><button id="mkb" class="sm">Dela mönster</button></div>
  <div class="row"><button id="m1" class="on">Flerfärg</button><button id="m2">Struktur</button><button id="m3">Markera</button><button id="m4">Flytta</button><label class="mu">Zoom <input id="z" type="range" min="16" max="44" style="width:90px;padding:0"></label></div>
@@ -782,6 +787,15 @@ body.ovl #ai-help-btn,body.ovl #ai-help-box{display:none!important}
         Hittar du inte ditt mönster? <a href="#" id="rvSyncBtn" style="color:var(--ac)">Uppdatera bibliotek</a> · <a href="#" id="rvLogoutBtn" style="color:var(--ac)">Logga ut från Ravelry</a>
       </div>
     </div>
+
+    <div id="rvFilesBox" hidden>
+      <div class="row" style="margin:4px 0 8px;align-items:center">
+        <button type="button" id="rvFilesBack" class="sm">← Tillbaka</button>
+        <b id="rvFilesTitle" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>
+      </div>
+      <div id="rvFilesList" style="max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:6px 0"></div>
+    </div>
+
     <p id="rvMsg" class="mu" style="margin:6px 0 0"></p>
   </div>
 </div>
@@ -3033,7 +3047,7 @@ load();persist();show('j');try{langInit()}catch(e){}
   sum.innerHTML=`<b>${arr.length}</b> ${L('nystan','skeins')} · <b>${totG} g</b> · ≈ <b>${totM} m</b>`;
   list.innerHTML=arr.map((it,idx)=>`
    <div class="row" style="gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--bd);border-radius:10px;background:#fff">
-    <i style="width:18px;height:18px;border-radius:50%;background:${it.hex};border:1px solid #888;flex-shrink:0"></i>
+    <input type="color" data-shcol="${idx}" value="${it.hex||'#8B1E3F'}" aria-label="Ändra färg" style="width:28px;height:28px;padding:1px;border-radius:50%;border:1px solid #888;background:#fff;flex-shrink:0;cursor:pointer">
     <div style="flex:1;min-width:90px;line-height:1.25">
      <div style="font-weight:600;font-size:13px">${esc(it.name)}</div>
      <div class="mu" style="font-size:11px">${esc(it.weightLabel||'')} · ${it.grams} g (≈ ${it.meters} m)</div>
@@ -3057,6 +3071,14 @@ load();persist();show('j');try{langInit()}catch(e){}
   list.querySelectorAll('[data-shdel]').forEach(b=>b.onclick=()=>{
    const a=loadStash();a.splice(+b.dataset.shdel,1);saveStash(a);renderStash();
   });
+
+  list.querySelectorAll('[data-shcol]').forEach(inp=>inp.oninput=()=>{
+   const a=loadStash(),i=+inp.dataset.shcol;if(!a[i])return;
+   a[i].hex=inp.value;
+   saveStash(a);renderStashBar();
+  });
+
+
   renderStashBar();
  }
 
@@ -3554,7 +3576,7 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
     }).join('');
 
     $('rvList').querySelectorAll('[data-rvimp]').forEach(btn => {
-      btn.onclick = () => rvImportPattern(btn.dataset.rvimp, btn);
+      btn.onclick = () => (rvTarget === 'active' ? rvOpenPatternFiles : rvImportPattern)(btn.dataset.rvimp, btn);
     });
   }
   async function rvImportPattern(volId, btn) {
@@ -3576,20 +3598,35 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
       if (rvTarget === 'new' || !targetProj.name || targetProj.name === 'Nytt projekt') {
         targetProj.name = patTitle;
       }
-      if (pat.gauge && !targetProj.calc.d_pm) targetProj.calc.d_pm = String(pat.gauge);
-      if (pat.row_gauge && !targetProj.calc.d_pv) targetProj.calc.d_pv = String(pat.row_gauge);
-      if (pat.needle_sizes && pat.needle_sizes[0] && pat.needle_sizes[0].metric && !targetProj.needle) {
-        targetProj.needle = String(pat.needle_sizes[0].metric);
-      }
+      const gaugeSt = pat.gauge || (pat.gauge_divisor ? null : null);
+      const gaugeRows = pat.row_gauge;
+      const gDiv = pat.gauge_divisor || 4;
+      const to10cm = v => (gDiv === 4 ? Math.round(v * 2.5 * 10) / 10 : v);
+      if (gaugeSt) targetProj.calc.d_pm = String(to10cm(gaugeSt));
+      if (gaugeRows) targetProj.calc.d_pv = String(to10cm(gaugeRows));
+
+      const needles = (pat.pattern_needle_sizes || pat.needle_sizes || [])
+        .map(n => n.metric || (n.us ? 'US ' + n.us : ''))
+        .filter(Boolean);
+      if (needles.length) targetProj.needle = [...new Set(needles)].join(', ');
+
       if (pat.packs && pat.packs[0] && pat.packs[0].yarn_name && !targetProj.yarn) {
         targetProj.yarn = pat.packs[0].yarn_name.slice(0, 60);
       }
 
+      const minM = pat.yardage ? Math.round(pat.yardage * 0.9144) : 0;
+      const maxM = pat.yardage_max ? Math.round(pat.yardage_max * 0.9144) : 0;
+      const meterText = minM && maxM && maxM > minM
+        ? minM + ' - ' + maxM + ' m'
+        : (minM ? minM + ' m' : '');
+
       const extraNotes = [
         pat.pattern_author ? 'Designer: ' + pat.pattern_author.name : '',
         pat.yarn_weight_description ? 'Garntjocklek: ' + pat.yarn_weight_description : '',
-        pat.yardage ? 'Åtgång: ca ' + Math.round(pat.yardage * 0.9144) + ' m' : ''
+        meterText ? 'Åtgång: ' + meterText : '',
+        pat.gauge_description ? 'Stickfasthet: ' + pat.gauge_description : ''
       ].filter(Boolean).join('\n');
+
 
       if (extraNotes) {
         targetProj.notes = targetProj.notes ? targetProj.notes + '\n\n' + extraNotes : extraNotes;
@@ -3675,6 +3712,216 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
     }
   }
 
+  async function rvHttpGetBytes(url, headers) {
+    const CapHttp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp;
+    if (CapHttp) {
+      const r = await CapHttp.get({ url, headers: headers || {}, responseType: 'arraybuffer' });
+      if (r.status >= 200 && r.status < 300 && r.data) {
+        const bin = atob(r.data);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      }
+      throw new Error('HTTP ' + r.status);
+    }
+    const res = await fetch(url, headers ? { headers } : undefined);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.arrayBuffer();
+  }
+
+  async function rvResolveDownloadUrl(volId, attId) {
+    const CapHttp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp;
+    const token = await rvGetToken();
+    const path = attId
+      ? '/attachments/' + attId + '/generate_download_link.json'
+      : '/volumes/' + volId + '/generate_download_link.json';
+    if (CapHttp) {
+      const r = await CapHttp.post({
+        url: RV_API + path,
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      const d = r.data || {};
+      return (d.download_link && d.download_link.url) || d.url || '';
+    }
+    const res = await fetch(RV_API + path, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (!res.ok) return '';
+    const d = await res.json();
+    return (d.download_link && d.download_link.url) || d.url || '';
+  }
+
+  async function rvOpenPatternFiles(volId, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Hämtar...';
+    $('rvMsg').textContent = 'Hämtar filer för mönstret...';
+    try {
+      const volData = await rvFetch('/volumes/' + volId + '.json');
+      const vol = volData.volume || {};
+      const patId = vol.pattern_id || (vol.pattern && vol.pattern.id);
+      let pat = {};
+      if (patId) {
+        const pData = await rvFetch('/patterns/' + patId + '.json');
+        pat = pData.pattern || {};
+      }
+      const title = (pat.name || vol.title || 'Ravelry-mönster').slice(0, 80);
+      const files = [];
+
+      const atts = Array.isArray(vol.attachments) ? vol.attachments : [];
+      atts.forEach((a, i) => {
+        const label = a.filename || a.title || ('Fil ' + (i + 1));
+        const isImg = /\.(png|jpe?g|webp|gif)$/i.test(label) || (a.content_type && a.content_type.startsWith('image/'));
+        files.push({
+          kind: isImg ? 'img' : 'pdf',
+          label,
+          url: a.download_url || a.pdf_url || '',
+          attId: a.id || null,
+          volId
+        });
+      });
+
+      if (!files.some(f => f.kind === 'pdf') && (vol.pdf_url || vol.has_downloads)) {
+        files.push({
+          kind: 'pdf',
+          label: title + '.pdf',
+          url: vol.pdf_url || '',
+          attId: null,
+          volId
+        });
+      }
+
+      (pat.photos || []).slice(0, 6).forEach((ph, i) => {
+        const u = (ph.medium2_url || ph.medium_url || ph.square_url || '').replace('http://', 'https://');
+        if (u) {
+          files.push({
+            kind: 'img',
+            label: ph.caption || ('Bild ' + (i + 1)),
+            url: u,
+            attId: null,
+            volId
+          });
+        }
+      });
+
+      $('rvFilesTitle').textContent = title;
+      $('rvLibBox').hidden = true;
+      $('rvFilesBox').hidden = false;
+      $('rvMsg').textContent = files.length ? '' : 'Inga filer eller bilder hittades för det här mönstret.';
+
+      $('rvFilesList').innerHTML = files.map((fl, i) =>
+        '<div class="card" style="display:flex;align-items:center;gap:8px;margin:0;padding:10px">'
+        + (fl.kind === 'img'
+            ? '<img src="' + esc(fl.url) + '" alt="" style="width:48px;height:48px;border-radius:6px;object-fit:cover;flex:none">'
+            : '<div style="width:48px;height:48px;border-radius:6px;background:var(--bd);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none">PDF</div>')
+        + '<div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px">' + esc(fl.label) + '</b></div>'
+        + (fl.kind === 'pdf' ? '<button type="button" class="on sm" data-rvpickpdf="' + i + '">Välj PDF</button>' : '')
+        + '<button type="button" class="sm" data-rvpickchart="' + i + '">Till diagram</button>'
+        + '</div>'
+      ).join('');
+
+      $('rvFilesList').querySelectorAll('[data-rvpickpdf]').forEach(b => {
+        b.onclick = async () => {
+          const fl = files[+b.dataset.rvpickpdf];
+          b.disabled = true;
+          $('rvMsg').textContent = 'Hämtar PDF...';
+          try {
+            const link = fl.url || await rvResolveDownloadUrl(fl.volId, fl.attId);
+            if (!link) throw new Error('NO_LINK');
+            const buf = await rvHttpGetBytes(link);
+            await fput('pdf:' + S.id, buf);
+            S.pdf = fl.label.endsWith('.pdf') ? fl.label : fl.label + '.pdf';
+            S.pgl = 1;
+            S.pgz = 1;
+            S.pgx = S.pgy = 0;
+            S.bm = [];
+            PD = null;
+            persist();
+            $('rvov').hidden = true;
+            $('rvFilesBox').hidden = true;
+            src = 'p';
+            show('f');
+          } catch (e) {
+            $('rvMsg').textContent = 'Kunde inte hämta PDF-filen.';
+          } finally {
+            b.disabled = false;
+          }
+        };
+      });
+
+      $('rvFilesList').querySelectorAll('[data-rvpickchart]').forEach(b => {
+        b.onclick = async () => {
+          const fl = files[+b.dataset.rvpickchart];
+          b.disabled = true;
+          $('rvMsg').textContent = 'Öppnar i diagramläsaren...';
+          try {
+            const link = fl.url || await rvResolveDownloadUrl(fl.volId, fl.attId);
+            if (!link) throw new Error('NO_LINK');
+            const buf = await rvHttpGetBytes(link);
+            if (window.nnCharts) {
+              window.nnCharts.syncActiveToList();
+              const n = S.charts.length + 1;
+              S.charts.push({
+                name: fl.label.replace(/\.[^.]+$/, '').slice(0, 32) || ('Diagram ' + n),
+                cols: 20,
+                rows: 20,
+                col: new Array(400).fill(0),
+                f: {},
+                pal: S.pal.slice(),
+                sy: {}
+              });
+              window.nnCharts.applyChart(S.charts.length - 1);
+            }
+            $('rvov').hidden = true;
+            $('rvFilesBox').hidden = true;
+            show('p');
+            ixOpen();
+            if (fl.kind === 'pdf') {
+              IX.pn = 1;
+              await ixPdfOpen(buf);
+            } else {
+              ixImage(new Blob([buf], { type: 'image/jpeg' }));
+            }
+          } catch (e) {
+            $('rvMsg').textContent = 'Kunde inte öppna filen i diagramläsaren.';
+          } finally {
+            b.disabled = false;
+          }
+        };
+      });
+    } catch (e) {
+      $('rvMsg').textContent = 'Kunde inte hämta filerna för mönstret.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Importera';
+    }
+  }
+
+
+  function rvGuessColor(item) {
+    const txt = ((item.color_family_name || '') + ' ' + (item.colorway_name || '')).toLowerCase();
+    const map = [
+      [/black|svart|charcoal|ebony|onyx|coal|obsidian/, '#262626'],
+      [/white|vit|ivory|cream|ecru|natural|snow|chalk|linen|oat/, '#f4f0e8'],
+      [/gray|grey|grå|silver|slate|ash|stone|pewter/, '#8c8c8c'],
+      [/navy|marin|indigo|midnight/, '#1f3254'],
+      [/blue|blå|sky|denim|cobalt|azure|sapphire|cornflower/, '#2e64a1'],
+      [/teal|turkos|aqua|cyan|petrol|peacock|turquoise/, '#1f7a7a'],
+      [/green|grön|olive|moss|sage|forest|emerald|mint|pine/, '#3e6f4a'],
+      [/yellow|gul|gold|mustard|ochre|lemon|honey|amber/, '#d4a329'],
+      [/orange|rust|rost|copper|terracotta|peach|coral|apricot/, '#cf632b'],
+      [/pink|rosa|rose|blush|magenta|fuchsia|berry|salmon/, '#c96285'],
+      [/purple|lila|violet|plum|lavender|lilac|grape|aubergine/, '#6e4785'],
+      [/red|röd|crimson|burgundy|wine|cherry|ruby|garnet|scarlet/, '#8b1e3f'],
+      [/brown|brun|chocolate|coffee|espresso|walnut|chestnut|cocoa|tan|camel|beige|sand|taupe/, '#7d563c']
+    ];
+    for (const [re, hx] of map) {
+      if (re.test(txt)) return hx;
+    }
+    return '#8B1E3F';
+  }
+
+
   async function rvImportStash() {
     const btn = $('shRavImport');
     const token = await rvGetToken();
@@ -3704,7 +3951,7 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
         existing.push({
           id: 'st_rv_' + item.id,
           name: name.slice(0, 60),
-          hex: '#8B1E3F',
+          hex: rvGuessColor(item),
           weightLabel,
           grams: Math.max(1, grams),
           m100,
@@ -3727,8 +3974,9 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
   }
 
   if ($('rvb')) $('rvb').onclick = () => { rvTarget = 'new'; $('rvov').hidden = false; rvUpdateModalUI(); };
-  if ($('rvPdfBtn')) $('rvPdfBtn').onclick = () => { rvTarget = 'active'; $('rvov').hidden = false; rvUpdateModalUI(); };
+  if ($('rvPdfBtn')) $('rvPdfBtn').onclick = () => { rvTarget = 'active'; if ($('rvFilesBox')) $('rvFilesBox').hidden = true; $('rvov').hidden = false; rvUpdateModalUI(); };
   if ($('rvx')) $('rvx').onclick = () => { $('rvov').hidden = true; };
+  if ($('rvFilesBack')) $('rvFilesBack').onclick = () => { $('rvFilesBox').hidden = true; $('rvLibBox').hidden = false; $('rvMsg').textContent = ''; };
   if ($('rvov')) $('rvov').addEventListener('click', e => { if (e.target.id === 'rvov') $('rvov').hidden = true; });
   if ($('rvLoginBtn')) $('rvLoginBtn').onclick = rvStartLogin;
   if ($('rvSearch')) $('rvSearch').oninput = rvRenderLibrary;
@@ -3761,6 +4009,169 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
   } catch (e) {}
 })();
 /* === Ravelry OAuth 2.1 (PKCE) + Bibliotek & Stash slut === */
+
+/* === Flera diagram per projekt (max 4) start === */
+(() => {
+  const MAX_CHARTS = 4;
+  const clone = v => JSON.parse(JSON.stringify(v));
+
+  function ensureCharts() {
+    if (!Array.isArray(S.charts) || !S.charts.length) {
+      S.charts = [{
+        name: L('Diagram', 'Chart') + ' 1',
+        cols: S.cols || 20,
+        rows: S.rows || 20,
+        col: Array.isArray(S.col) ? S.col.slice() : new Array((S.cols || 20) * (S.rows || 20)).fill(0),
+        f: clone(S.f || {}),
+        pal: Array.isArray(S.pal) ? S.pal.slice() : ['#ffffff', '#1f1f1f'],
+        sy: clone(S.sy || {})
+      }];
+      S.chartIdx = 0;
+    }
+    if (typeof S.chartIdx !== 'number' || S.chartIdx < 0 || S.chartIdx >= S.charts.length) {
+      S.chartIdx = 0;
+    }
+  }
+
+  function syncActiveToList() {
+    ensureCharts();
+    const c = S.charts[S.chartIdx];
+    c.cols = S.cols;
+    c.rows = S.rows;
+    c.col = S.col.slice();
+    c.f = clone(S.f || {});
+    c.pal = S.pal.slice();
+    c.sy = clone(S.sy || {});
+  }
+
+  function applyChart(idx) {
+    ensureCharts();
+    S.chartIdx = Math.max(0, Math.min(S.charts.length - 1, idx));
+    const c = S.charts[S.chartIdx];
+    S.cols = c.cols;
+    S.rows = c.rows;
+    S.col = c.col.slice();
+    S.f = clone(c.f || {});
+    S.pal = c.pal.slice();
+    S.sy = clone(c.sy || {});
+    cur = Math.min(cur, S.pal.length - 1);
+    $('cols').value = S.cols;
+    $('rows').value = S.rows;
+    hist = [];
+    palette();
+    sympal();
+    render();
+    save();
+    updateChartBar();
+  }
+
+  function updateChartBar() {
+    ensureCharts();
+    const lbl = $('chartActiveName');
+    if (lbl) lbl.textContent = S.charts[S.chartIdx].name + ' (' + (S.chartIdx + 1) + '/' + S.charts.length + ')';
+  }
+
+  function renderChartMenu() {
+    ensureCharts();
+    syncActiveToList();
+    const box = $('chartMenu');
+    if (!box) return;
+    const pickBtns = S.charts.map((c, i) =>
+      '<button type="button" class="sm' + (i === S.chartIdx ? ' on' : '') + '" data-cpick="' + i + '">'
+      + esc(c.name) + ' (' + c.cols + '×' + c.rows + ')</button>'
+    ).join('');
+const addBtn = '<button type="button" class="sm" id="chartAddBtn">+ ' + L('Nytt diagram', 'New chart') + '</button>';
+
+    const renBtn = '<button type="button" class="sm" id="chartRenBtn">' + L('Byt namn', 'Rename') + '</button>';
+    const delBtn = S.charts.length > 1
+      ? '<button type="button" class="sm" id="chartDelBtn">' + L('Ta bort', 'Delete') + '</button>'
+      : '';
+
+    box.innerHTML = '<div class="bt" style="margin-top:0">' + pickBtns + addBtn + renBtn + delBtn + '</div>';
+
+    box.querySelectorAll('[data-cpick]').forEach(b => {
+      b.onclick = () => {
+        syncActiveToList();
+        applyChart(+b.dataset.cpick);
+        closeChartMenu();
+      };
+    });
+
+    if ($('chartAddBtn')) {
+      $('chartAddBtn').onclick = () => {
+        syncActiveToList();
+        const n = S.charts.length + 1;
+        S.charts.push({
+          name: L('Diagram', 'Chart') + ' ' + n,
+          cols: 20,
+          rows: 20,
+          col: new Array(400).fill(0),
+          f: {},
+          pal: S.pal.slice(),
+          sy: {}
+        });
+        applyChart(S.charts.length - 1);
+        renderChartMenu();
+      };
+    }
+
+    if ($('chartRenBtn')) {
+      $('chartRenBtn').onclick = () => {
+        const curChart = S.charts[S.chartIdx];
+        const next = prompt(L('Namn på diagrammet:', 'Chart name:'), curChart.name);
+        if (next && next.trim()) {
+          curChart.name = next.trim().slice(0, 40);
+          save();
+          updateChartBar();
+          renderChartMenu();
+        }
+      };
+    }
+
+    if ($('chartDelBtn')) {
+      $('chartDelBtn').onclick = e => arm(e.currentTarget, L('Säker?', 'Sure?'), () => {
+        S.charts.splice(S.chartIdx, 1);
+        applyChart(Math.max(0, S.chartIdx - 1));
+        renderChartMenu();
+      });
+    }
+  }
+
+  function closeChartMenu() {
+    if ($('chartMenu')) $('chartMenu').hidden = true;
+    if ($('chartMenuBtn')) {
+      $('chartMenuBtn').classList.remove('on');
+      $('chartMenuBtn').setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  if ($('chartMenuBtn')) {
+    $('chartMenuBtn').onclick = () => {
+      const open = $('chartMenu').hidden;
+      $('chartMenu').hidden = !open;
+      $('chartMenuBtn').classList.toggle('on', open);
+      $('chartMenuBtn').setAttribute('aria-expanded', String(open));
+      if (open) renderChartMenu();
+    };
+  }
+
+  const origPersist = window.persist;
+  if (typeof origPersist === 'function') {
+    window.persist = function () {
+      try { syncActiveToList(); } catch (e) {}
+      return origPersist.apply(this, arguments);
+    };
+  }
+
+  window.nnCharts = { ensureCharts, syncActiveToList, applyChart, updateChartBar};
+  document.querySelector('[data-t="p"]')?.addEventListener('click', () => {
+    closeChartMenu();
+    updateChartBar();
+  });
+  updateChartBar();
+})();
+/* === Flera diagram per projekt (max 4) slut === */
+
 
 </script>
 </body>
