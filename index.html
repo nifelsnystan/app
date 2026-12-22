@@ -2753,6 +2753,53 @@ load();persist();show('j');try{langInit()}catch(e){}
   }
 
   updateYcGameLang();
+
+  const openMiniGame = file => {
+    frame.src = file;
+    modal.hidden = false;
+    modal.style.display = "flex";
+    document.body.classList.add("ovl");
+  };
+
+  function addMiniGameRow(host, id, title, file) {
+    if (!host || document.getElementById(id)) return;
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.cssText = "justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)";
+    const lbl = document.createElement("span");
+    lbl.className = "mu";
+    lbl.style.fontSize = "13px";
+    lbl.textContent = title;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = id;
+    btn.className = "sm";
+    btn.textContent = L("Spela", "Play");
+    btn.onclick = () => openMiniGame(file);
+    row.append(lbl, btn);
+    host.appendChild(row);
+  }
+
+  const stashHost = [...document.querySelectorAll("summary, h2, h3, b, strong, div")]
+    .find(el => el.children.length <= 2 && /Min garnstash|yarn stash/i.test(el.textContent || ""))
+    ?.closest("details, section, .card");
+  addMiniGameRow(stashHost, "nnPlayUntangle", L("Red ut härvan", "Untangle the skein"), "red-ut-harvan.html");
+
+  const incHost = [...document.querySelectorAll("summary, h2, h3, b, strong, div")]
+    .find(el => el.children.length <= 2 && /öknings|minsknings|increase|decrease/i.test(el.textContent || ""))
+    ?.closest("details, section, .card");
+  addMiniGameRow(incHost, "nnPlayDropped", L("Tappad maska", "Dropped stitch"), "tappad-maska.html");
+
+  const ycHost = [...document.querySelectorAll("summary, h2, h3, b, strong, div")]
+    .find(el => el.children.length <= 2 && /^yarn chicken$/i.test((el.textContent || "").trim()))
+    ?.closest("details, section, .card");
+  if (playBtn && ycHost) {
+    playBtn.hidden = true;
+    playBtn.style.display = "none";
+    addMiniGameRow(ycHost, "nnPlayYarnChicken", "Yarn chicken", "yarn-chicken.html");
+  }
+
+
   document.addEventListener("click", (e) => {
     if (e.target.closest("#lgb") || e.target.closest("[data-lang]") || e.target.closest(".sheet")) {
       setTimeout(updateYcGameLang, 50);

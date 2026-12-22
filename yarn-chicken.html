@@ -17,6 +17,7 @@
 (() => {
   const cv = document.getElementById('c'), ctx = cv.getContext('2d');
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
   let W, H, u, groundY, dpr;
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
