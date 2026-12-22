@@ -3712,7 +3712,27 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
     }
   }
 
+   const RV_PROXY = 'https://nifelsnystan-api.onrender.com/ravelry-file';
+
+  async function rvProxyBytes(payload) {
+    const token = await rvGetToken();
+    const res = await fetch(RV_PROXY, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('PROXY ' + res.status);
+    return res.arrayBuffer();
+  }
+
   async function rvHttpGetBytes(url, headers) {
+    if (typeof url === 'string' && url.startsWith('proxy:')) {
+      const [, vId, aId] = url.split(':');
+      return rvProxyBytes({ volId: +vId, attId: aId ? +aId : null });
+    }
     const CapHttp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp;
     if (CapHttp) {
       const r = await CapHttp.get({ url, headers: headers || {}, responseType: 'arraybuffer' });
@@ -3724,9 +3744,11 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
       }
       throw new Error('HTTP ' + r.status);
     }
-    const res = await fetch(url, headers ? { headers } : undefined);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.arrayBuffer();
+    try {
+      const res = await fetch(url, headers ? { headers } : undefined);
+      if (res.ok) return await res.arrayBuffer();
+    } catch (e) {}
+    return rvProxyBytes({ url });
   }
 
   async function rvResolveDownloadUrl(volId, attId) {
@@ -3743,14 +3765,19 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
       const d = r.data || {};
       return (d.download_link && d.download_link.url) || d.url || '';
     }
-    const res = await fetch(RV_API + path, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token }
-    });
-    if (!res.ok) return '';
-    const d = await res.json();
-    return (d.download_link && d.download_link.url) || d.url || '';
+    try {
+      const res = await fetch(RV_API + path, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      if (res.ok) {
+        const d = await res.json();
+        return (d.download_link && d.download_link.url) || d.url || '';
+      }
+    } catch (e) {}
+    return 'proxy:' + volId + ':' + (attId || '');
   }
+
 
   async function rvOpenPatternFiles(volId, btn) {
     btn.disabled = true;
