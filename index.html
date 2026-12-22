@@ -3795,7 +3795,8 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
       const title = (pat.name || vol.title || 'Ravelry-mönster').slice(0, 80);
       const files = [];
 
-      const atts = Array.isArray(vol.attachments) ? vol.attachments : [];
+      const atts = Array.isArray(vol.volume_attachments) ? vol.volume_attachments : (Array.isArray(vol.attachments) ? vol.attachments : []);
+
       atts.forEach((a, i) => {
         const label = a.filename || a.title || ('Fil ' + (i + 1));
         const isImg = /\.(png|jpe?g|webp|gif)$/i.test(label) || (a.content_type && a.content_type.startsWith('image/'));
