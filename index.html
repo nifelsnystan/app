@@ -3755,12 +3755,16 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
     const CapHttp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp;
     const token = await rvGetToken();
     const path = attId
-      ? '/attachments/' + attId + '/generate_download_link.json'
+      ? '/product_attachments/' + attId + '/generate_download_link.json'
       : '/volumes/' + volId + '/generate_download_link.json';
     if (CapHttp) {
       const r = await CapHttp.post({
         url: RV_API + path,
-        headers: { Authorization: 'Bearer ' + token }
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        },
+        data: {}
       });
       const d = r.data || {};
       return (d.download_link && d.download_link.url) || d.url || '';
