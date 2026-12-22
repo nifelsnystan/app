@@ -3804,7 +3804,7 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
           kind: isImg ? 'img' : 'pdf',
           label,
           url: a.download_url || a.pdf_url || '',
-          attId: a.id || null,
+          attId: a.product_attachment_id || a.id || null,
           volId
         });
       });
