@@ -261,11 +261,7 @@
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = red;
-        ctx.lineWidth = 2.6 * u;
-        ctx.beginPath();
-        ctx.ellipse(hx, ty + 1 * u, 4.5 * u, 3 * u, 0, 0, Math.PI * 2);
-        ctx.stroke();
+
 
         ctx.restore();
       } else if (Math.floor(now / 550) % 2) {
