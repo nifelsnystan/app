@@ -1046,9 +1046,9 @@ function drawPV(){pvClear();if(!PV||!CB)return;pvOld=[];
 function pvOn(){PV={r:SL?SL.r0:0,c:SL?SL.c0:0};$('pasteUI').hidden=false;drawPV()}
 function pvOff(){pvClear();PV=null;$('pasteUI').hidden=true}
 $('sCopy').onclick=()=>{if(!needSel())return;CB=getB(SL.r0,SL.c0,SL.r1,SL.c1);pvOff();pvOn()};
-$('pOk').onclick=()=>{if(!PV||!CB)return;snap();putB(CB,PV.r,PV.c,true);render();save()};
-$('pNo').onclick=pvOff;
-$('sOff').onclick=()=>{SL=null;markSel();selInfo()};
+$('pOk').onclick=()=>{if(!PV||!CB)return;snap();putB(CB,PV.r,PV.c,true);pvOff();SL=null;markSel();selInfo();render();save();};
+$('pNo').onclick=()=>{pvOff();SL=null;markSel();selInfo();};
+$('sOff').onclick=()=>{pvOff();SL=null;markSel();selInfo();};
 $('sAll').onclick=()=>{SL={r0:0,c0:0,r1:S.rows-1,c1:S.cols-1};markSel();selInfo()};
 $('sFill').onclick=()=>{if(!needSel())return;snap();for(let r=SL.r0;r<=SL.r1;r++)for(let c=SL.c0;c<=SL.c1;c++)S.col[r*S.cols+c]=cur;render();save()};
 $('sClr').onclick=()=>{if(!needSel())return;snap();for(let r=SL.r0;r<=SL.r1;r++)for(let c=SL.c0;c<=SL.c1;c++){const k=r*S.cols+c;S.col[k]=0;delete S.f[k]}render();save()};
@@ -4115,10 +4115,56 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
 })();
 /* === Ravelry OAuth 2.1 (PKCE) + Bibliotek & Stash slut === */
 
-/* === Flera diagram per projekt (max 4) start === */
+/* === Flera diagram per projekt start === */
 (() => {
-  const MAX_CHARTS = 4;
   const clone = v => JSON.parse(JSON.stringify(v));
+
+  let detailsEl = null;
+  let bodyEl = $('chartMenu');
+
+  function mountCard() {
+    if (detailsEl) return;
+    const btn = $('chartMenuBtn');
+    const menu = $('chartMenu');
+    const lbl = $('chartActiveName');
+    const host = (btn && btn.parentElement) || (menu && menu.parentElement);
+    if (!host || !menu) return;
+
+    detailsEl = document.createElement('details');
+    detailsEl.className = 'card';
+    detailsEl.id = 'chartDetailsCard';
+    detailsEl.style.margin = '0 0 10px';
+
+    const sum = document.createElement('summary');
+    sum.style.cssText = 'cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:revert';
+    if (lbl) {
+      sum.appendChild(lbl);
+    } else {
+      const span = document.createElement('span');
+      span.id = 'chartActiveName';
+      sum.appendChild(span);
+    }
+
+    if (btn) btn.hidden = true;
+    menu.hidden = false;
+    menu.style.marginTop = '8px';
+
+    detailsEl.appendChild(sum);
+    detailsEl.appendChild(menu);
+    host.parentNode.insertBefore(detailsEl, host);
+    if (host.children.length === 0 || (host.children.length === 1 && host.firstElementChild === btn)) {
+      host.hidden = true;
+    }
+
+    detailsEl.addEventListener('toggle', () => {
+      if (detailsEl.open) renderChartMenu();
+    });
+    detailsEl.querySelector('summary').addEventListener('click', () => {
+      detailsEl.dataset.keep = detailsEl.open ? '' : '1';
+    });
+
+    bodyEl = menu;
+  }
 
   function ensureCharts() {
     if (!Array.isArray(S.charts) || !S.charts.length) {
@@ -4163,12 +4209,21 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
     $('cols').value = S.cols;
     $('rows').value = S.rows;
     hist = [];
+    if (typeof pvOff === 'function') pvOff();
+    SL = null;
+    if (typeof markSel === 'function') markSel();
+    if (typeof selInfo === 'function') selInfo();
     palette();
     sympal();
     render();
     save();
     updateChartBar();
+    if (detailsEl && detailsEl.dataset.keep === '1') {
+      detailsEl.open = true;
+      renderChartMenu();
+    }
   }
+
 
   function updateChartBar() {
     ensureCharts();
@@ -4179,28 +4234,29 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
   function renderChartMenu() {
     ensureCharts();
     syncActiveToList();
-    const box = $('chartMenu');
-    if (!box) return;
+    if (!bodyEl) return;
     const pickBtns = S.charts.map((c, i) =>
       '<button type="button" class="sm' + (i === S.chartIdx ? ' on' : '') + '" data-cpick="' + i + '">'
       + esc(c.name) + ' (' + c.cols + '×' + c.rows + ')</button>'
     ).join('');
-const addBtn = '<button type="button" class="sm" id="chartAddBtn">+ ' + L('Nytt diagram', 'New chart') + '</button>';
-
+    const addBtn = '<button type="button" class="sm" id="chartAddBtn">+ ' + L('Nytt diagram', 'New chart') + '</button>';
     const renBtn = '<button type="button" class="sm" id="chartRenBtn">' + L('Byt namn', 'Rename') + '</button>';
     const delBtn = S.charts.length > 1
       ? '<button type="button" class="sm" id="chartDelBtn">' + L('Ta bort', 'Delete') + '</button>'
       : '';
 
-    box.innerHTML = '<div class="bt" style="margin-top:0">' + pickBtns + addBtn + renBtn + delBtn + '</div>';
+    bodyEl.innerHTML = '<div class="bt" style="margin-top:0">' + pickBtns + addBtn + renBtn + delBtn + '</div>';
 
-    box.querySelectorAll('[data-cpick]').forEach(b => {
-      b.onclick = () => {
+    bodyEl.querySelectorAll('[data-cpick]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const nextIdx = +b.dataset.cpick;
         syncActiveToList();
-        applyChart(+b.dataset.cpick);
-        closeChartMenu();
+        applyChart(nextIdx);
+        if (detailsEl) detailsEl.open = true;
       };
     });
+
 
     if ($('chartAddBtn')) {
       $('chartAddBtn').onclick = () => {
@@ -4216,7 +4272,6 @@ const addBtn = '<button type="button" class="sm" id="chartAddBtn">+ ' + L('Nytt 
           sy: {}
         });
         applyChart(S.charts.length - 1);
-        renderChartMenu();
       };
     }
 
@@ -4237,27 +4292,8 @@ const addBtn = '<button type="button" class="sm" id="chartAddBtn">+ ' + L('Nytt 
       $('chartDelBtn').onclick = e => arm(e.currentTarget, L('Säker?', 'Sure?'), () => {
         S.charts.splice(S.chartIdx, 1);
         applyChart(Math.max(0, S.chartIdx - 1));
-        renderChartMenu();
       });
     }
-  }
-
-  function closeChartMenu() {
-    if ($('chartMenu')) $('chartMenu').hidden = true;
-    if ($('chartMenuBtn')) {
-      $('chartMenuBtn').classList.remove('on');
-      $('chartMenuBtn').setAttribute('aria-expanded', 'false');
-    }
-  }
-
-  if ($('chartMenuBtn')) {
-    $('chartMenuBtn').onclick = () => {
-      const open = $('chartMenu').hidden;
-      $('chartMenu').hidden = !open;
-      $('chartMenuBtn').classList.toggle('on', open);
-      $('chartMenuBtn').setAttribute('aria-expanded', String(open));
-      if (open) renderChartMenu();
-    };
   }
 
   const origPersist = window.persist;
@@ -4268,14 +4304,16 @@ const addBtn = '<button type="button" class="sm" id="chartAddBtn">+ ' + L('Nytt 
     };
   }
 
-  window.nnCharts = { ensureCharts, syncActiveToList, applyChart, updateChartBar};
+  mountCard();
+  window.nnCharts = { ensureCharts, syncActiveToList, applyChart, updateChartBar };
   document.querySelector('[data-t="p"]')?.addEventListener('click', () => {
-    closeChartMenu();
     updateChartBar();
+    if (detailsEl && detailsEl.open) renderChartMenu();
   });
   updateChartBar();
 })();
-/* === Flera diagram per projekt (max 4) slut === */
+/* === Flera diagram per projekt slut === */
+
 
 
 </script>
