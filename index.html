@@ -3618,8 +3618,7 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
         fp.small_url ||
         fp.medium_url ||
         LOGO;
-      const thumb = String(rawThumb).replace(/^http:\/\//i, 'https://');
-
+      const thumb = String(rawThumb);
       const hasPdf = !!(v.has_downloads || v.pdf_url);
       return '<div class="card" style="display:flex;align-items:center;gap:10px;margin:0;padding:10px">'
         + '<img src="' + esc(thumb) + '" referrerpolicy="no-referrer" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none">'
