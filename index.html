@@ -3632,6 +3632,18 @@ const RV_CLIENT_SECRET = 'Ue2_EsRLYILZPU6xdr31Ws_dAU7yMkU5zftTXEYtMX8';
         + '</div>';
     }).join('');
 
+    filtered.forEach(v => {
+      const fp = v.first_photo || {};
+      if (v.square_image_url || v.small_image_url || v.cover_image_url || fp.square_url || fp.small_url) return;
+      rvFetch('/volumes/' + v.id + '.json').then(d => {
+        const vol = (d && d.volume) || {};
+        const vfp = vol.first_photo || {};
+        const u = (vol.square_image_url || vol.small_image_url || vol.cover_image_url || vfp.square_url || vfp.small_url || '').replace(/^http:\/\//i, 'https://');
+        const img = $('rvList').querySelector('[data-rvimp="' + v.id + '"]')?.closest('.card')?.querySelector('img');
+        if (u && img) img.src = u;
+      }).catch(() => {});
+    });
+
     $('rvList').querySelectorAll('[data-rvimp]').forEach(btn => {
       btn.onclick = () => (rvTarget === 'active' ? rvOpenPatternFiles : rvImportPattern)(btn.dataset.rvimp, btn);
     });
