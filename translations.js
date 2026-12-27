@@ -880,4 +880,120 @@ const MONTHS={
  ja:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月']
 };
 
+Object.assign(EX, {
+  "Spel": "Games",
+  "Små stickspel för en paus mellan varven.": "Mini knitting games for a break between rows.",
+  "Spela": "Play",
+  "Red ut härvan": "Untangle the skein",
+  "Tappad maska": "Dropped stitch",
+  "Malmasken": "Moth worm",
+  "Första snön": "First snow"
+});
+
+const GAMES_TR = {
+  no: {
+    "Spel": "Spill",
+    "Små stickspel för en paus mellan varven.": "Små strikkespill for en pause mellom omgangene.",
+    "Spela": "Spill",
+    "Red ut härvan": "Gre ut floken",
+    "Tappad maska": "Mistet maske",
+    "Malmasken": "Møllmarken",
+    "Första snön": "Første snø"
+  },
+  da: {
+    "Spel": "Spil",
+    "Små stickspel för en paus mellan varven.": "Små strikkespil til en pause mellem pindene.",
+    "Spela": "Spil",
+    "Red ut härvan": "Red garnet ud",
+    "Tappad maska": "Tabt maske",
+    "Malmasken": "Mølormen",
+    "Första snön": "Første sne"
+  },
+  fi: {
+    "Spel": "Pelit",
+    "Små stickspel för en paus mellan varven.": "Pieniä neulepelejä tauolle kerrosten väliin.",
+    "Spela": "Pelaa",
+    "Red ut härvan": "Selvitä vyyhti",
+    "Tappad maska": "Pudonnut silmukka",
+    "Malmasken": "Koimato",
+    "Första snön": "Ensilumi"
+  },
+  et: {
+    "Spel": "Mängud",
+    "Små stickspel för en paus mellan varven.": "Väikesed kudumismängud pausiks ridade vahel.",
+    "Spela": "Mängi",
+    "Red ut härvan": "Haruta viht lahti",
+    "Tappad maska": "Mahakukkunud silmus",
+    "Malmasken": "Koiuss",
+    "Första snön": "Esimene lumi"
+  },
+  is: {
+    "Spel": "Leikir",
+    "Små stickspel för en paus mellan varven.": "Litlir prjónaleikir í pásu á milli umferða.",
+    "Spela": "Spila",
+    "Red ut härvan": "Greiða úr flækjunni",
+    "Tappad maska": "Misst lykkja",
+    "Malmasken": "Mölormurinn",
+    "Första snön": "Fyrsti snjórinn"
+  },
+  de: {
+    "Spel": "Spiele",
+    "Små stickspel för en paus mellan varven.": "Kleine Strickspiele für eine Pause zwischen den Reihen.",
+    "Spela": "Spielen",
+    "Red ut härvan": "Strang entwirren",
+    "Tappad maska": "Fallmasche",
+    "Malmasken": "Mottenraupe",
+    "Första snön": "Erster Schnee"
+  },
+  nl: {
+    "Spel": "Spellen",
+    "Små stickspel för en paus mellan varven.": "Kleine breispelletjes voor een pauze tussen de toeren.",
+    "Spela": "Spelen",
+    "Red ut härvan": "Streng ontwarren",
+    "Tappad maska": "Gevallen steek",
+    "Malmasken": "Mottenrups",
+    "Första snön": "Eerste sneeuw"
+  },
+  fr: {
+    "Spel": "Jeux",
+    "Små stickspel för en paus mellan varven.": "Petits jeux de tricot pour une pause entre les rangs.",
+    "Spela": "Jouer",
+    "Red ut härvan": "Démêler l’écheveau",
+    "Tappad maska": "Maille perdue",
+    "Malmasken": "Ver des mites",
+    "Första snön": "Première neige"
+  },
+  es: {
+    "Spel": "Juegos",
+    "Små stickspel för en paus mellan varven.": "Pequeños juegos de tejido para descansar entre vueltas.",
+    "Spela": "Jugar",
+    "Red ut härvan": "Desenredar la madeja",
+    "Tappad maska": "Punto caído",
+    "Malmasken": "Gusano de la polilla",
+    "Första snön": "Primera nieve"
+  },
+  uk: {
+    "Spel": "Ігри",
+    "Små stickspel för en paus mellan varven.": "Невеликі ігри про в’язання для перерви між рядами.",
+    "Spela": "Грати",
+    "Red ut härvan": "Розплутай пасмо",
+    "Tappad maska": "Спущена петля",
+    "Malmasken": "Міль-черв’як",
+    "Första snön": "Перший сніг"
+  },
+  ja: {
+    "Spel": "ゲーム",
+    "Små stickspel för en paus mellan varven.": "段の合間の息抜きに遊べるミニ編み物ゲーム。",
+    "Spela": "プレイ",
+    "Red ut härvan": "かせ糸をほどく",
+    "Tappad maska": "落とし目",
+    "Malmasken": "イガのイモムシ",
+    "Första snön": "初雪"
+  }
+};
+
+Object.keys(GAMES_TR).forEach(l => {
+  TR[l] = TR[l] || {};
+  Object.assign(TR[l], GAMES_TR[l]);
+});
 

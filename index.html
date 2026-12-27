@@ -405,7 +405,7 @@ body.ovl #ai-help-btn,body.ovl #ai-help-box{display:none!important}
 
  <details class="card" id="yc"><summary>Yarn chicken</summary>
   <p class="mu" style="margin:6px 0">Räcker garnet? Stöd när du är osäker på om det räcker. Jämför det mönstret kräver med det du har, eller räkna ut hur det går medan du stickar.</p>
-  <div class="seg"><button data-yt="a" class="on">Före start</button><button data-yt="b">Under stickning</button><button id="ycPlayBtn" type="button">🧶 Spela</button></div>
+  <div class="seg"><button data-yt="a" class="on">Före start</button><button data-yt="b">Under stickning</button></div>
 
   <div id="yca">
    <label>Mönstret kräver (g)<input data-y="pg" inputmode="decimal"></label>
@@ -571,6 +571,33 @@ body.ovl #ai-help-btn,body.ovl #ai-help-box{display:none!important}
 </details>
 <!-- === Färgbytes- & randgenerator slut === -->
 
+<details class="card" id="gamesCard"><summary>Spel</summary>
+ <p class="mu" style="margin:6px 0">Små stickspel för en paus mellan varven.</p>
+ <div class="row" style="justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--bd)">
+  <span>Yarn chicken</span>
+  <button type="button" class="sm" data-game="yarn-chicken.html">Spela</button>
+ </div>
+ <div class="row" style="justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--bd)">
+  <span>Red ut härvan</span>
+  <button type="button" class="sm" data-game="red-ut-harvan.html">Spela</button>
+ </div>
+ <div class="row" style="justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--bd)">
+  <span>Tappad maska</span>
+  <button type="button" class="sm" data-game="tappad-maska.html">Spela</button>
+ </div>
+ <div class="row" style="justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--bd)">
+  <span>Malmasken</span>
+  <button type="button" class="sm" data-game="malmasken.html">Spela</button>
+ </div>
+ <div class="row" style="justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--bd)">
+  <span>Första snön</span>
+  <button type="button" class="sm" data-game="forsta-snon.html">Spela</button>
+ </div>
+ <div class="row" style="justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--bd)">
+  <span>Outyarn Ångermanland</span>
+  <button type="button" class="sm" data-game="outyarn-angermanland.html">Spela</button>
+ </div>
+</details>
 
  
 </section>
@@ -2712,101 +2739,40 @@ load();persist();show('j');try{langInit()}catch(e){}
   });
 })();
 
-/* === Yarn Chicken Spel-overlay === */
+
+/* === Spel-overlay Start=== */
+
 (() => {
-  
-
-  const getYcLang = () => {
-    const code = (typeof LANG !== "undefined" ? LANG : (document.documentElement.lang || "sv")).toLowerCase().slice(0, 2);
-    return YC_GAME_TR[code === "nb" || code === "nn" ? "no" : code] || YC_GAME_TR.sv;
-  };
-
-  function updateYcGameLang() {
-    const t = getYcLang();
-    const btn = $("ycPlayBtn"), cls = $("ycGameClose");
-    if (btn) btn.textContent = t.play;
-    if (cls) cls.textContent = t.close;
-  }
-
-  const playBtn = $("ycPlayBtn");
   const modal = $("ycGameModal");
   const frame = $("ycGameFrame");
   const closeBtn = $("ycGameClose");
+  const titleEl = modal ? modal.querySelector("b") : null;
+  if (!modal || !frame || !closeBtn) return;
 
-  if (playBtn && modal && frame && closeBtn) {
-    playBtn.onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      updateYcGameLang();
-      frame.src = "yarn-chicken.html";
-      modal.hidden = false;
-      modal.style.display = "flex";
-      document.body.classList.add("ovl");
-    };
-
-    closeBtn.onclick = () => {
-      modal.hidden = true;
-      modal.style.display = "none";
-      frame.src = "about:blank";
-      document.body.classList.remove("ovl");
-    };
-  }
-
-  updateYcGameLang();
-
-  const openMiniGame = file => {
+  function openMiniGame(file, title) {
+    if (titleEl) titleEl.textContent = "🧶 " + (title || "Spel");
     frame.src = file;
     modal.hidden = false;
     modal.style.display = "flex";
     document.body.classList.add("ovl");
+  }
+
+  closeBtn.onclick = () => {
+    modal.hidden = true;
+    modal.style.display = "none";
+    frame.src = "about:blank";
+    document.body.classList.remove("ovl");
   };
 
-  function addMiniGameRow(host, id, title, file) {
-    if (!host || document.getElementById(id)) return;
-    const row = document.createElement("div");
-    row.className = "row";
-    row.style.cssText = "justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)";
-    const lbl = document.createElement("span");
-    lbl.className = "mu";
-    lbl.style.fontSize = "13px";
-    lbl.textContent = title;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = id;
-    btn.className = "sm";
-    btn.textContent = L("Spela", "Play");
-    btn.onclick = () => openMiniGame(file);
-    row.append(lbl, btn);
-    host.appendChild(row);
-  }
-
-  const stashHost = [...document.querySelectorAll("summary, h2, h3, b, strong, div")]
-    .find(el => el.children.length <= 2 && /Min garnstash|yarn stash/i.test(el.textContent || ""))
-    ?.closest("details, section, .card");
-  addMiniGameRow(stashHost, "nnPlayUntangle", L("Red ut härvan", "Untangle the skein"), "red-ut-harvan.html");
-
-  const incHost = [...document.querySelectorAll("summary, h2, h3, b, strong, div")]
-    .find(el => el.children.length <= 2 && /öknings|minsknings|increase|decrease/i.test(el.textContent || ""))
-    ?.closest("details, section, .card");
-  addMiniGameRow(incHost, "nnPlayDropped", L("Tappad maska", "Dropped stitch"), "tappad-maska.html");
-
-  const ycHost = [...document.querySelectorAll("summary, h2, h3, b, strong, div")]
-    .find(el => el.children.length <= 2 && /^yarn chicken$/i.test((el.textContent || "").trim()))
-    ?.closest("details, section, .card");
-  if (playBtn && ycHost) {
-    playBtn.hidden = true;
-    playBtn.style.display = "none";
-    addMiniGameRow(ycHost, "nnPlayYarnChicken", "Yarn chicken", "yarn-chicken.html");
-  }
-
-
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("#lgb") || e.target.closest("[data-lang]") || e.target.closest(".sheet")) {
-      setTimeout(updateYcGameLang, 50);
-    }
+  document.querySelectorAll("#gamesCard [data-game]").forEach(btn => {
+    btn.onclick = () => {
+      const label = btn.parentElement.querySelector("span");
+      openMiniGame(btn.dataset.game, label ? label.textContent : "Spel");
+    };
   });
 })();
 
+/* === Spel-overlay slut === */
 /* === Måttband & Stickfasthetslinjal start === */
 (()=>{
  let ppm=parseFloat(localStorage.getItem('nn_ppm'))||3.78;
