@@ -2,6 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://*.ravelry.com https://*.ravelrycache.com https://nifelsnystan-api.onrender.com https://nifelsnystan-ai.onrender.com; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nifels Nystan</title>
 
@@ -831,9 +832,9 @@ body.ovl #ai-help-btn,body.ovl #ai-help-box{display:none!important}
 <!-- === Ravelry-modal slut === -->
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="pdf.min.js"></script>
 
 
 <script src="translations.js"></script>
@@ -853,15 +854,18 @@ $('lg').src=LOGO;
 ['icon','apple-touch-icon'].forEach(r=>{const l=document.createElement('link');l.rel=r;l.href=LOGO;document.head.appendChild(l)});
 const D=()=>({id:uid(),cover:null,pdf:null,name:'Nytt projekt',cols:20,rows:20,z:28,col:new Array(400).fill(0),f:{},pal:['#ffffff','#1f1f1f','#c0392b','#e67e22','#f1c40f','#27ae60','#2980b9','#8e44ad'],calc:{}});
 let S=D(),cur=1,sel=-1,mode='paint',down=false,tm;
+const hx=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#888888';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cn=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
 const ci=s=>{let n=0;for(const ch of s)n=n*26+ch.charCodeAt(0)-64;return n-1};
 const lum=h=>{const v=parseInt(h.slice(1),16);return(.299*(v>>16)+.587*((v>>8)&255)+.114*(v&255))/255};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v||a));
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+let storageWarned=false;
+function storageWarn(e){if(storageWarned||!e||!/quota/i.test(e.name+e.code))return;storageWarned=true;alert(L('Lagringen är full och ändringen sparades inte. Exportera en säkerhetskopia och ta bort gamla projekt eller bilder.','Storage is full and the change was not saved. Export a backup and delete old projects or images.'))}
 function persist(){try{localStorage.setItem('knit_last',S.id);const P=gp(),n=Object.assign({},S),o=P[S.id];delete n.t;let t=Date.now();
  if(o){const q=Object.assign({},o),ot=q.t;delete q.t;if(JSON.stringify(q)===JSON.stringify(n))t=ot||t}
- n.t=t;P[S.id]=n;localStorage.setItem(PK,JSON.stringify(P))}catch(e){}}
+ n.t=t;P[S.id]=n;localStorage.setItem(PK,JSON.stringify(P))}catch(e){storageWarn(e)}}
 function save(){clearTimeout(tm);tm=setTimeout(persist,300)}
 
 /* diagram */
@@ -1354,7 +1358,7 @@ function plist(){const P=gp(),all=Object.keys(P).sort((a,b)=>((P[a].arch?1:0)-(P
  if($('flf'))$('flf').classList.toggle('on',flt==='f');
  $('fla').classList.toggle('on',flt==='a');
  $('pl').className=bild?'bild':'';
- const card=k=>{const p=P[k],meta=p.cols+'×'+p.rows+' '+L('rutor','cells')+(p.pdf?' · PDF':'')+(p.imgs&&p.imgs.length>1?' · '+p.imgs.length+' '+L('bilder','images'):'')+(p.yarn?' · '+esc(p.yarn):'')+(p.needle?' · '+(LANG==='en'?p.needle:p.needle.replace('.',''))+' mm':'')+(p.arch?' · '+L('Färdig','Finished'):''),c=(k===S.id?' cur':'')+(p.arch?' arch':'')+(k===pex?' ex':''),mo='<button class="mo'+(k===pex?' on':'')+'" data-x="'+k+'" aria-label="Val" title="Val" aria-expanded="'+(k===pex)+'">⋮</button>',
+ const card=k=>{const p=P[k],meta=p.cols+'×'+p.rows+' '+L('rutor','cells')+(p.pdf?' · PDF':'')+(p.imgs&&p.imgs.length>1?' · '+p.imgs.length+' '+L('bilder','images'):'')+(p.yarn?' · '+esc(p.yarn):'')+(p.needle?' · '+esc(LANG==='en'?p.needle:String(p.needle).replace('.',''))+' mm':'')+(p.arch?' · '+L('Färdig','Finished'):''),c=(k===S.id?' cur':'')+(p.arch?' arch':'')+(k===pex?' ex':''),mo='<button class="mo'+(k===pex?' on':'')+'" data-x="'+k+'" aria-label="Val" title="Val" aria-expanded="'+(k===pex)+'">⋮</button>',
   bt=k!==pex?'':'<div class="bt"><button class="sm" data-ai="'+k+'">'+L('Lägg till bild','Add photo')+'</button><button class="sm" data-c2="'+k+'">'+L('Välj omslag','Choose cover')+'</button><button class="sm" data-r="'+k+'">'+L('Byt namn','Rename')+'</button><button class="sm" data-n="'+k+'">'+L('Anteckningar','Notes')+((p.notes||p.yarn||p.needle)?' •':'')+'</button><button class="sm" data-share="'+k+'">'+L('Dela','Share')+'</button><button class="sm" data-a="'+k+'">'+(p.arch?L('Återta','Reopen'):L('Färdig','Finish'))+'</button><button class="sm" data-d="'+k+'">'+L('Ta bort','Delete')+'</button></div>';
  return bild?'<div class="pc'+c+'" data-o="'+k+'"><div class="cover">'+cov(p)+'</div><div style="padding:8px"><div class="mr"><div class="mt"><b class="nm">'+esc(p.name||'Namnlöst')+'</b><br><small>'+meta+'</small></div>'+mo+'</div>'+bt+'</div></div>'
   :'<div class="pi'+c+'" data-o="'+k+'"><div class="cover">'+cov(p)+'</div><div style="flex:1;min-width:0"><b class="nm">'+esc(p.name||'Namnlöst')+'</b><br><small>'+meta+'</small></div>'+mo+bt+'</div>'};
@@ -1550,7 +1554,7 @@ $('bf').onchange=e=>{const fl=e.target.files&&e.target.files[0];e.target.value='
 let PD=null,PDk='',pg=1,zm=1,busy=false,redo=false,src='p',rsm=null,pgT=0;
 const pgSave=()=>{clearTimeout(pgT);pgT=setTimeout(save,500)},bmList=()=>Array.isArray(S.bm)?S.bm:[];
 const lk=()=>src==='g'?'g':pg;
-const WURL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',pdm=t=>{$('pdfmsg').textContent=t};
+const WURL='pdf.worker.min.js',pdm=t=>{$('pdfmsg').textContent=t};
 async function pdfOpen(){
  bmRender();
  $('srcP').classList.toggle('on',src==='p');$('srcG').classList.toggle('on',src==='g');applyOp();
@@ -2141,7 +2145,7 @@ function gfCalc(){const g=gfG(),num=v=>{const x=parseFloat(String(v).replace(','
  return{gps,rows,total:rows.reduce((a,r)=>a+r.gr,0)}}
 function gfRender(){const d=gfCalc(),nm=palNames();
  let h='<table class="gft"><tr><th>Färg</th><th>Maskor</th><th>Extra maskor</th><th>Gram</th><th>Nystan</th></tr>';
- d.rows.forEach(r=>{h+='<tr><td><span class="chip"><i style="background:'+r.hex+'"></i>'+esc(nm[r.i]||'')+'</span></td><td>'+r.chart+'</td><td><input type="number" inputmode="numeric" min="0" data-gx="'+r.i+'" value="'+(r.ex||'')+'" style="width:64px"></td><td><b id="gfg'+r.i+'">'+(d.gps?r.gr:'–')+'</b></td><td id="gfk'+r.i+'">'+(r.sk||'–')+'</td></tr>'});
+ d.rows.forEach(r=>{h+='<tr><td><span class="chip"><i style="background:'+hx(r.hex)+'"></i>'+esc(nm[r.i]||'')+'</span></td><td>'+r.chart+'</td><td><input type="number" inputmode="numeric" min="0" data-gx="'+r.i+'" value="'+(r.ex||'')+'" style="width:64px"></td><td><b id="gfg'+r.i+'">'+(d.gps?r.gr:'–')+'</b></td><td id="gfk'+r.i+'">'+(r.sk||'–')+'</td></tr>'});
  h+='<tr><td colspan="3"><b>Summa</b></td><td><b id="gft">'+(d.gps?d.total:'–')+'</b></td><td></td></tr></table>';
  $('gftb').innerHTML=h;$('gfm').textContent=d.gps?L('Vikt per maska:','Weight per stitch:')+' '+f(d.gps,3)+' g':L('Fyll i provlappens maskor, varv och vikt.','Enter the swatch stitches, rows and weight.')}
 function gfUpdate(){const d=gfCalc();d.rows.forEach(r=>{const a=$('gfg'+r.i),b=$('gfk'+r.i);if(a)a.textContent=d.gps?r.gr:'–';if(b)b.textContent=r.sk||'–'});const t=$('gft');if(t)t.textContent=d.gps?d.total:'–'}
@@ -2890,7 +2894,8 @@ load();persist();show('j');try{langInit()}catch(e){}
     <button id="ai-close-btn" style="background:none; border:none; font-size:18px; color:#777; cursor:pointer; padding:0 4px;">×</button>
   </div>
   
-  <div id="ai-answer" style="max-height:240px; overflow-y:auto; margin-bottom:12px; font-size:14px; line-height:1.45; color:#2C2C2C; white-space:pre-wrap; background:#FAF8F8; padding:10px; border-radius:8px;"></div>
+  <p class="mu" style="font-size:11px;margin:4px 0">Din fråga och rubrikerna på skärmen skickas till AI-servern.</p>
+<div id="ai-answer" style="max-height:240px; overflow-y:auto; margin-bottom:12px; font-size:14px; line-height:1.45; color:#2C2C2C; white-space:pre-wrap; background:#FAF8F8; padding:10px; border-radius:8px;"></div>
   
   <div style="display:flex; gap:6px;">
     <input id="ai-input" type="text" placeholder="Skriv din fråga..." style="flex:1; padding:9px 12px; border:1px solid #D8D0D2; border-radius:8px; font-size:14px; outline:none; font-family:inherit;">
@@ -2917,12 +2922,6 @@ load();persist();show('j');try{langInit()}catch(e){}
     if (htmlLang === "nb" || htmlLang === "nn") return "no";
     if (aiTexts[htmlLang]) return htmlLang;
 
-    const pageText = document.body.innerText;
-    if (pageText.includes("Projekt") || pageText.includes("Omräknare")) return "sv";
-    if (pageText.includes("Prosjekter") || pageText.includes("Kalkulator")) return "no";
-    if (pageText.includes("Projektit") || pageText.includes("Laskuri") || pageText.includes("Kaavio")) return "fi";
-    if (pageText.includes("Projektid") || pageText.includes("Kalkulaator") || pageText.includes("Muster")) return "et";
-    if (pageText.includes("Projects") || pageText.includes("Calculator")) return "en";
     return "sv";
   }
 
@@ -2963,7 +2962,9 @@ load();persist();show('j');try{langInit()}catch(e){}
     aiSendBtn.disabled = true;
 
     aiBox.style.display = "none";
-    const screenText = document.body.innerText;
+    const screenText = [...document.querySelectorAll('#tabs button.on, summary, h2, h3')]
+      .filter(e => e.offsetParent && !e.closest('#rvov'))
+      .map(e => e.innerText.trim()).filter(Boolean).join('\n').slice(0, 1500);
     aiBox.style.display = "block";
 
     try {
@@ -3018,7 +3019,7 @@ load();persist();show('j');try{langInit()}catch(e){}
   sum.innerHTML=`<b>${arr.length}</b> ${L('nystan','skeins')} · <b>${totG} g</b> · ≈ <b>${totM} m</b>`;
   list.innerHTML=arr.map((it,idx)=>`
    <div class="row" style="gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--bd);border-radius:10px;background:#fff">
-    <input type="color" data-shcol="${idx}" value="${it.hex||'#8B1E3F'}" aria-label="Ändra färg" style="width:28px;height:28px;padding:1px;border-radius:50%;border:1px solid #888;background:#fff;flex-shrink:0;cursor:pointer">
+    <input type="color" data-shcol="${idx}" value="${hx(it.hex||'#8B1E3F')}" aria-label="Ändra färg" style="width:28px;height:28px;padding:1px;border-radius:50%;border:1px solid #888;background:#fff;flex-shrink:0;cursor:pointer">
     <div style="flex:1;min-width:90px;line-height:1.25">
      <div style="font-weight:600;font-size:13px">${esc(it.name)}</div>
      <div class="mu" style="font-size:11px">${esc(it.weightLabel||'')} · ${it.grams} g (≈ ${it.meters} m)</div>
@@ -3094,7 +3095,7 @@ load();persist();show('j');try{langInit()}catch(e){}
   const arr=loadStash();
   if(!arr.length){bar.innerHTML='';return}
   bar.innerHTML='<span class="mu" style="font-size:12px">'+L('Hämta från stash:','From stash:')+'</span>'+
-   arr.map((it,i)=>`<button type="button" class="sm" data-sti="${i}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;font-size:12px"><i style="width:10px;height:10px;border-radius:50%;background:${it.hex};border:1px solid #888"></i>${esc(it.name)} (${it.grams}g)</button>`).join('');
+   arr.map((it,i)=>`<button type="button" class="sm" data-sti="${i}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;font-size:12px"><i style="width:10px;height:10px;border-radius:50%;background:${hx(it.hex)};border:1px solid #888"></i>${esc(it.name)} (${it.grams}g)</button>`).join('');
   bar.querySelectorAll('[data-sti]').forEach(b=>b.onclick=()=>{
    const it=loadStash()[+b.dataset.sti];if(!it)return;
    const obj={name:it.name,hex:it.hex,rows:4,brand:it.brand||'',grams:it.grams,meters:it.meters};
@@ -3122,8 +3123,8 @@ load();persist();show('j');try{langInit()}catch(e){}
   const box=$('stCols');if(!box)return;
   box.innerHTML=cols.map((c,i)=>`
    <div class="row" style="gap:6px;align-items:center">
-    <input type="color" data-ci="${i}" data-k="hex" value="${c.hex}" style="width:38px;height:34px;padding:2px;border-radius:8px;border:1px solid var(--bd);background:#fff">
-    <input type="text" data-ci="${i}" data-k="name" value="${c.name}" placeholder="${L('Färgnamn','Color name')}" style="flex:1;min-width:80px">
+    <input type="color" data-ci="${i}" data-k="hex" value="${hx(c.hex)}" style="width:38px;height:34px;padding:2px;border-radius:8px;border:1px solid var(--bd);background:#fff">
+    <input type="text" data-ci="${i}" data-k="name" value="${esc(c.name)}" placeholder="${L('Färgnamn','Color name')}" style="flex:1;min-width:80px">
     ${mode==='cl'?`<input type="number" data-ci="${i}" data-k="rows" value="${c.rows}" min="1" max="200" inputmode="numeric" style="width:62px" title="${L('Varv','Rows')}">`:''}
     ${mode==='st'?`<input type="number" data-ci="${i}" data-k="meters" value="${c.meters||100}" min="1" max="5000" inputmode="numeric" style="width:68px" title="Meter">`:''}
     ${cols.length>2?`<button type="button" class="sm" data-cdel="${i}" title="${L('Ta bort','Remove')}">✕</button>`:''}
@@ -3235,7 +3236,7 @@ load();persist();show('j');try{langInit()}catch(e){}
   $('stShare').innerHTML=cols.map((c,i)=>{
    const pct=Math.round((counts[i]/tot)*100);
    const rCm=((counts[i]/gRows)*10).toFixed(1);
-   return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c.hex};border:1px solid #888"></i>${esc(c.name)}: <b>${counts[i]} ${L('v','r')}</b> (~${rCm} cm, ${pct}%)</span>`;
+   return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${hx(c.hex)};border:1px solid #888"></i>${esc(c.name)}: <b>${counts[i]} ${L('v','r')}</b> (~${rCm} cm, ${pct}%)</span>`;
   }).join('');
   let rStart=1;
   $('stList').innerHTML=seq.map(s=>{
@@ -3393,7 +3394,7 @@ const RV_CLIENT_ID = '0527e262fb8db31df136f8bc7375e022';
 
       const savedState = localStorage.getItem(RV_STATE_KEY);
       const verifier = localStorage.getItem(RV_VER_KEY);
-      if (!verifier || (savedState && state !== savedState)) return false;
+      if (!verifier || !savedState || state !== savedState) return false;
 
       const body = JSON.stringify({
         grant_type: 'authorization_code',
@@ -3549,7 +3550,7 @@ const RV_CLIENT_ID = '0527e262fb8db31df136f8bc7375e022';
 
     $('rvList').querySelectorAll('img').forEach(img => {
       const u = img.getAttribute('src') || '';
-      if (!/^https?:\/\/[^/]*ravelry\.com\//i.test(u)) return;
+      if (!/^https:\/\/([a-z0-9-]+\.)*(ravelry|ravelrycache)\.com\//i.test(u)) return;
       const viaProxy = () => {
         if (img.dataset.px) return;
         img.dataset.px = '1';
@@ -3623,51 +3624,31 @@ const RV_CLIENT_ID = '0527e262fb8db31df136f8bc7375e022';
 
       if (imgUrl && !targetProj.cover) {
         try {
-          const imRes = await fetch(imgUrl);
-          if (imRes.ok) {
-            const blob = await imRes.blob();
-            const iid = uid();
-            await fput(imgKey(targetProj.id, iid), await blob.arrayBuffer());
-            targetProj.imgs = (targetProj.imgs || []).concat(iid);
-            targetProj.cover = await coverData(blob);
-            targetProj.coverId = iid;
-          }
+          const blob = new Blob([await rvHttpGetBytes(imgUrl)], { type: 'image/jpeg' });
+          const iid = uid();
+          await fput(imgKey(targetProj.id, iid), await blob.arrayBuffer());
+          targetProj.imgs = (targetProj.imgs || []).concat(iid);
+          targetProj.cover = await coverData(blob);
+          targetProj.coverId = iid;
         } catch (e) {}
       }
 
       let pdfLink = vol.pdf_url || '';
       if (!pdfLink && vol.has_downloads) {
         try {
-          const token = await rvGetToken();
-          const dlRes = await fetch(RV_API + '/volumes/' + volId + '/generate_download_link.json', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + token }
-          });
-          if (dlRes.ok) {
-            const dlData = await dlRes.json();
-            pdfLink = (dlData.download_link && dlData.download_link.url) || dlData.url || '';
-          }
+          const atts = vol.volume_attachments || vol.attachments || [];
+          const att = atts.find(x => x.product_attachment_id && /\.pdf$/i.test(x.filename || x.title || ''))
+            || atts.find(x => x.product_attachment_id);
+          pdfLink = await rvResolveDownloadUrl(volId, att ? att.product_attachment_id : null);
         } catch (e) {}
       }
       if (pdfLink) {
         let savedPdf = false;
         try {
-         
-          if (CapHttp) {
-            const r = await CapHttp.get({ url: pdfLink, responseType: 'arraybuffer' });
-            if (r.status >= 200 && r.status < 300 && r.data) {
-              const bin = atob(r.data);
-              const bytes = new Uint8Array(bin.length);
-              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-              await fput('pdf:' + targetProj.id, bytes.buffer);
-              savedPdf = true;
-            }
-          } else {
-            const pdfRes = await fetch(pdfLink);
-            if (pdfRes.ok) {
-              await fput('pdf:' + targetProj.id, await pdfRes.arrayBuffer());
-              savedPdf = true;
-            }
+          const buf = await rvHttpGetBytes(pdfLink);
+          if (new TextDecoder().decode(buf.slice(0, 4)) === '%PDF') {
+            await fput('pdf:' + targetProj.id, buf);
+            savedPdf = true;
           }
         } catch (e) {}
 
@@ -3678,7 +3659,7 @@ const RV_CLIENT_ID = '0527e262fb8db31df136f8bc7375e022';
           targetProj.pgx = targetProj.pgy = 0;
           targetProj.bm = [];
         } else {
-          window.open(pdfLink, '_blank');
+          if (/^https:\/\//i.test(pdfLink)) window.open(pdfLink, '_blank', 'noopener');
         }
       }
 
@@ -4244,5 +4225,9 @@ document.getElementById('copy-swish-btn').addEventListener('click', function () 
 });
 </script>
 
+<script>
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
 </body>
 </html>

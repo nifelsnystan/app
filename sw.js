@@ -1,6 +1,6 @@
 // Höj numret vid varje release.
-const C='nn-pwa-v2';
-const FILES=['./','index.html','jsQR.min.js','translations.js','yarn-chicken.html','manifest.json','icon.jpg'];
+const C='nn-pwa-v3';
+const FILES=['./','index.html','jsQR.min.js','translations.js','yarn-chicken.html','manifest.json','icon.jpg','jspdf.umd.min.js','pdf.min.js','pdf.worker.min.js'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
