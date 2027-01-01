@@ -1,12 +1,17 @@
 // Höj numret vid varje release.
-const C='nn-pwa-v4';
-const FILES=['./','index.html','jsQR.min.js','translations.js','yarn-chicken.html','manifest.json','icon.jpg','jspdf.umd.min.js','pdf.min.js','pdf.worker.min.js'];
+/* === Filer att spara start === */
+const C='nn-pwa-v6';
+const FILES=['./','index.html','jsQR.min.js','translations.js','yarn-chicken.html','manifest.json','icon.jpg','privacy.html','jspdf.umd.min.js','pdf.min.js','pdf.worker.min.js'];
+/* === Filer att spara slut === */
+/* === Installera och städa start === */
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('nn-pwa-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
+/* === Installera och städa slut === */
+/* === Hämta filer start === */
 // Nätet först, cachen när man är offline.
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
@@ -18,3 +23,4 @@ self.addEventListener('fetch',e=>{
     }).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||Response.error()))
   );
 });
+/* === Hämta filer slut === */
