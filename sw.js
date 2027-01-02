@@ -1,7 +1,7 @@
 // Höj numret vid varje release.
 /* === Filer att spara start === */
-const C='nn-pwa-v6';
-const FILES=['./','index.html','jsQR.min.js','translations.js','yarn-chicken.html','manifest.json','icon.jpg','privacy.html','jspdf.umd.min.js','pdf.min.js','pdf.worker.min.js'];
+const C='nn-pwa-v7';
+const FILES=['./','index.html','jsQR.min.js','translations.js','yarn-chicken.html','red-ut-harvan.html','tappad-maska.html','malmasken.html','forsta-snon.html','outyarn-angermanland.html','manifest.json','icon.jpg','privacy.html','jspdf.umd.min.js','pdf.min.js','pdf.worker.min.js'];
 /* === Filer att spara slut === */
 /* === Installera och städa start === */
 self.addEventListener('install',e=>{
